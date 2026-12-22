@@ -37,7 +37,7 @@ body.exam-mode .vm-shell{display:block;padding:0}body.exam-mode .vm-main{display
 .exam-title{font-weight:800;font-size:1rem;letter-spacing:.01em}.exam-clock{background:rgba(255,255,255,.16);padding:4px 12px;border-radius:99px;font-weight:700;font-variant-numeric:tabular-nums}.exam-clock.warn{background:#C23A2E}
 .exam-prog{font-size:.8rem;opacity:.9}.exam-tag{background:var(--il-b);color:#FFF8EC;padding:3px 10px;border-radius:99px;font-weight:800;font-size:.72rem}
 .exam-btn{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:7px 14px;font-weight:700;font-family:inherit;cursor:pointer;font-size:.85rem}.exam-btn:hover:not(:disabled){background:rgba(255,255,255,.28)}.exam-btn:disabled{opacity:.4;cursor:default}
-.exam-audio{background:#fff;border-bottom:1px solid var(--vm-border);padding:8px 18px;display:flex;align-items:center;gap:12px;flex:0 0 auto}.exam-audio audio{flex:1;max-width:560px;height:38px}.exam-audio-add{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.85rem}.exam-audio-add[hidden]{display:none}.exam-yt{width:320px;height:90px;border:0;border-radius:10px;flex:none}.exam-audio-add .vm-input{width:240px;padding:6px 10px}.exam-audio .exam-btn,.exam-audio-add .exam-btn{background:var(--il-a);border-color:var(--il-a)}
+.exam-audio{background:#fff;border-bottom:1px solid var(--vm-border);padding:8px 18px;display:flex;align-items:center;gap:12px;flex:0 0 auto}.exam-audio audio{flex:1;max-width:560px;height:38px}.exam-audio-add{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.85rem}.exam-audio-add[hidden]{display:none}.yt-ctl{display:inline-flex;align-items:center;gap:10px;background:#F1F3F4;border-radius:99px;padding:4px 14px 4px 6px;min-width:300px}.yt-ctl input[type=range]{flex:1;min-width:140px;accent-color:var(--il-a)}.yt-play{min-width:36px;min-height:32px!important;padding:2px 8px!important;border-radius:50%!important;background:var(--il-a)!important;color:#FFF8EC!important;border-color:var(--il-a)!important}.yt-hide{position:fixed;left:-10000px;top:0;width:200px;height:200px;opacity:0;pointer-events:none;overflow:hidden}.exam-audio-add .vm-input{width:240px;padding:6px 10px}.exam-audio .exam-btn,.exam-audio-add .exam-btn{background:var(--il-a);border-color:var(--il-a)}
 .exam-part{background:#fff;border-bottom:1px solid var(--vm-border);padding:10px 20px;display:flex;gap:12px;align-items:baseline;flex:0 0 auto}.exam-part b{font-size:1.05rem;color:var(--il-adk)}.exam-part span{color:var(--vm-ink-2);font-size:.9rem}
 .exam-split{flex:1 1 auto;display:grid;grid-template-columns:1fr 1fr;min-height:0}.exam-split.single{grid-template-columns:minmax(0,860px);justify-content:center}
 .exam-pane{background:#fff;overflow:auto;padding:18px 26px 40px;border-right:1px solid var(--vm-border);font-size:1.02rem}.exam-split.single .exam-pane{border-right:none}.exam-pane+.exam-pane{background:#FBFDFC}
@@ -1838,6 +1838,26 @@ function renderPractice(){
 
 /* audio: attached to the part, or added by the student when the test has none */
 function ytId(u){var m=/^https?:\/\/(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/.exec(String(u||''));return m?m[1]:'';}   // a YouTube page cannot play in <audio>, so it gets YouTube's own small player
+/* YouTube as audio only: the video player is kept off screen and driven by our own play / seek / time controls */
+var YT_P=null,YT_T=0,YT_Q=[];
+function ytStop(){clearInterval(YT_T);try{if(YT_P)YT_P.destroy();}catch(e){}YT_P=null;}
+function ytApi(cb){if(window.YT&&YT.Player)return cb();YT_Q.push(cb);if(YT_Q.length>1)return;
+ var prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=function(){if(prev)try{prev();}catch(e){}var q=YT_Q;YT_Q=[];q.forEach(function(f){f();});};
+ var sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';document.head.appendChild(sc);}
+function ytAudio(id,onFail){
+ function fmt(t){t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+('0'+t%60).slice(-2);}
+ ytApi(function(){if(!document.getElementById('ytFrame'))return;
+  var pl=document.getElementById('ytPlay'),sk=document.getElementById('ytSeek'),tm=document.getElementById('ytTime'),drag=false;
+  YT_P=new YT.Player('ytFrame',{videoId:id,width:200,height:200,playerVars:{controls:0,disablekb:1,playsinline:1,rel:0,modestbranding:1,fs:0,iv_load_policy:3},
+   events:{onReady:function(){pl.disabled=false;sk.disabled=false;tm.textContent='0:00 / '+fmt(YT_P.getDuration());
+     YT_T=setInterval(function(){if(!document.getElementById('ytPlay'))return ytStop();if(drag||!YT_P||!YT_P.getDuration)return;var d=YT_P.getDuration()||0,c=YT_P.getCurrentTime()||0;sk.value=d?Math.round(c/d*1000):0;tm.textContent=fmt(c)+' / '+fmt(d);},400);},
+    onStateChange:function(e){var on=e.data===1||e.data===3;pl.textContent=on?'❚❚':'▶';pl.setAttribute('aria-label',on?'Pause':'Play');},
+    onError:function(){ytStop();onFail();}}});
+  pl.onclick=function(){if(!YT_P||!YT_P.getPlayerState)return;var st=YT_P.getPlayerState();if(st===1||st===3)YT_P.pauseVideo();else YT_P.playVideo();};
+  sk.oninput=function(){drag=true;var d=YT_P&&YT_P.getDuration?YT_P.getDuration():0;tm.textContent=fmt(d*sk.value/1000)+' / '+fmt(d);};
+  sk.onchange=function(){drag=false;if(YT_P&&YT_P.getDuration)YT_P.seekTo(YT_P.getDuration()*sk.value/1000,true);};
+ });
+}
 function drawAudio(){
  var bar=document.getElementById('audioBar');if(!bar)return;
  var x=state.active,r=state.run,s=(x.sections||[])[r.part]||{},a=s.audio||null,mine=r.userAudio[r.part];
@@ -1848,8 +1868,9 @@ function drawAudio(){
  }
  function addOwn(why){bar.innerHTML='<div class="exam-audio-add"><b>'+esc(why||('No audio is attached to '+secLabel(x,r.part)+'.'))+'</b> '+form()+'</div>';bindForm();}
  // "Add audio" stays next to the player, so a source that plays badly (or not at all) can be swapped for a file the student has
- function player(src,own){var yt=ytId(src);bar.innerHTML=(yt?'<iframe class="exam-yt" src="https://www.youtube-nocookie.com/embed/'+yt+'?rel=0" title="Audio (YouTube)" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>':'<audio controls preload="metadata" id="audioEl" src="'+esc(src)+'"></audio>')+'<span class="il-note exam-audio-n">'+esc(secLabel(x,r.part))+(own?' · your audio':' audio')+'</span>'+(own&&(a&&(a.url||a.path))?'<button class="exam-btn" id="uaBack">Use original audio</button>':'')+'<button class="exam-btn" id="uaAdd">'+(own?'Change audio':'Add audio')+'</button><span class="exam-audio-add" id="uaBox" hidden>'+form()+'</span>';
+ function player(src,own){var yt=ytId(src);ytStop();bar.innerHTML=(yt?'<span class="yt-ctl"><button type="button" class="exam-btn yt-play" id="ytPlay" aria-label="Play" disabled>▶</button><input type="range" id="ytSeek" min="0" max="1000" value="0" aria-label="Position" disabled><span class="il-note" id="ytTime">Loading…</span></span><span class="yt-hide" aria-hidden="true"><span id="ytFrame"></span></span>':'<audio controls preload="metadata" id="audioEl" src="'+esc(src)+'"></audio>')+'<span class="il-note exam-audio-n">'+esc(secLabel(x,r.part))+(own?' · your audio':' audio')+'</span>'+(own&&(a&&(a.url||a.path))?'<button class="exam-btn" id="uaBack">Use original audio</button>':'')+'<button class="exam-btn" id="uaAdd">'+(own?'Change audio':'Add audio')+'</button><span class="exam-audio-add" id="uaBox" hidden>'+form()+'</span>';
   bindForm();
+  if(yt)ytAudio(yt,function(){if(own)r.userAudio[r.part]=null;addOwn('This YouTube video does not allow playing on other sites. Try another link or a file.');});
   document.getElementById('uaAdd').onclick=function(){var bx=document.getElementById('uaBox');bx.hidden=!bx.hidden;};
   var bk=document.getElementById('uaBack');if(bk)bk.onclick=function(){r.userAudio[r.part]=null;drawAudio();};
   var au=document.getElementById('audioEl');if(au)au.addEventListener('error',function(){if(own)r.userAudio[r.part]=null;addOwn(own?'Your audio could not be played. Try another file or link.':'The audio for '+secLabel(x,r.part)+' could not be loaded.');});}
