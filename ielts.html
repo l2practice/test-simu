@@ -37,7 +37,7 @@ body.exam-mode .vm-shell{display:block;padding:0}body.exam-mode .vm-main{display
 .exam-title{font-weight:800;font-size:1rem;letter-spacing:.01em}.exam-clock{background:rgba(255,255,255,.16);padding:4px 12px;border-radius:99px;font-weight:700;font-variant-numeric:tabular-nums}.exam-clock.warn{background:#C23A2E}
 .exam-prog{font-size:.8rem;opacity:.9}.exam-tag{background:var(--il-b);color:#FFF8EC;padding:3px 10px;border-radius:99px;font-weight:800;font-size:.72rem}
 .exam-btn{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:7px 14px;font-weight:700;font-family:inherit;cursor:pointer;font-size:.85rem}.exam-btn:hover:not(:disabled){background:rgba(255,255,255,.28)}.exam-btn:disabled{opacity:.4;cursor:default}
-.exam-audio{background:#fff;border-bottom:1px solid var(--vm-border);padding:8px 18px;display:flex;align-items:center;gap:12px;flex:0 0 auto}.exam-audio audio{flex:1;max-width:560px;height:38px}.exam-audio-add{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.85rem}.exam-audio-add .vm-input{width:240px;padding:6px 10px}.exam-audio .exam-btn,.exam-audio-add .exam-btn{background:var(--il-a);border-color:var(--il-a)}
+.exam-audio{background:#fff;border-bottom:1px solid var(--vm-border);padding:8px 18px;display:flex;align-items:center;gap:12px;flex:0 0 auto}.exam-audio audio{flex:1;max-width:560px;height:38px}.exam-audio-add{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.85rem}.exam-audio-add[hidden]{display:none}.exam-yt{width:320px;height:90px;border:0;border-radius:10px;flex:none}.exam-audio-add .vm-input{width:240px;padding:6px 10px}.exam-audio .exam-btn,.exam-audio-add .exam-btn{background:var(--il-a);border-color:var(--il-a)}
 .exam-part{background:#fff;border-bottom:1px solid var(--vm-border);padding:10px 20px;display:flex;gap:12px;align-items:baseline;flex:0 0 auto}.exam-part b{font-size:1.05rem;color:var(--il-adk)}.exam-part span{color:var(--vm-ink-2);font-size:.9rem}
 .exam-split{flex:1 1 auto;display:grid;grid-template-columns:1fr 1fr;min-height:0}.exam-split.single{grid-template-columns:minmax(0,860px);justify-content:center}
 .exam-pane{background:#fff;overflow:auto;padding:18px 26px 40px;border-right:1px solid var(--vm-border);font-size:1.02rem}.exam-split.single .exam-pane{border-right:none}.exam-pane+.exam-pane{background:#FBFDFC}
@@ -1837,19 +1837,25 @@ function renderPractice(){
 }
 
 /* audio: attached to the part, or added by the student when the test has none */
+function ytId(u){var m=/^https?:\/\/(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/.exec(String(u||''));return m?m[1]:'';}   // a YouTube page cannot play in <audio>, so it gets YouTube's own small player
 function drawAudio(){
  var bar=document.getElementById('audioBar');if(!bar)return;
  var x=state.active,r=state.run,s=(x.sections||[])[r.part]||{},a=s.audio||null,mine=r.userAudio[r.part];
- function addOwn(why){
-  bar.innerHTML='<div class="exam-audio-add"><b>'+esc(why||('No audio is attached to '+secLabel(x,r.part)+'.'))+'</b> Add your own: <input type="file" id="uaFile" accept="audio/*"> or <input class="vm-input" id="uaUrl" placeholder="https://… link to the audio"> <button class="exam-btn" id="uaGo">Load</button></div>';
-  document.getElementById('uaFile').onchange=function(){var f=this.files&&this.files[0];if(f){r.userAudio[r.part]=URL.createObjectURL(f);drawAudio();}};
-  document.getElementById('uaGo').onclick=function(){var u=document.getElementById('uaUrl').value.trim();if(!/^https?:\/\//i.test(u))return say('Paste a link that starts with http:// or https://.');r.userAudio[r.part]=u;drawAudio();};
+ function form(){return 'Add your own: <input type="file" id="uaFile" accept="audio/*"> or <input class="vm-input" id="uaUrl" placeholder="https://… audio or YouTube link"> <button class="exam-btn" id="uaGo">Load</button>';}
+ function bindForm(){
+  var f=document.getElementById('uaFile');if(f)f.onchange=function(){var file=this.files&&this.files[0];if(file){r.userAudio[r.part]=URL.createObjectURL(file);drawAudio();}};
+  var g=document.getElementById('uaGo');if(g)g.onclick=function(){var u=document.getElementById('uaUrl').value.trim();if(!/^https?:\/\//i.test(u))return say('Paste a link that starts with http:// or https://.');r.userAudio[r.part]=u;drawAudio();};
  }
- function player(src,own){bar.innerHTML='<audio controls preload="metadata" id="audioEl" src="'+esc(src)+'"></audio><span class="il-note exam-audio-n">'+esc(secLabel(x,r.part))+' audio</span>';
-  var au=document.getElementById('audioEl');if(au)au.addEventListener('error',function(){if(own)r.userAudio[r.part]=null;addOwn('The audio for '+secLabel(x,r.part)+' could not be loaded.');});}
+ function addOwn(why){bar.innerHTML='<div class="exam-audio-add"><b>'+esc(why||('No audio is attached to '+secLabel(x,r.part)+'.'))+'</b> '+form()+'</div>';bindForm();}
+ // "Add audio" stays next to the player, so a source that plays badly (or not at all) can be swapped for a file the student has
+ function player(src,own){var yt=ytId(src);bar.innerHTML=(yt?'<iframe class="exam-yt" src="https://www.youtube-nocookie.com/embed/'+yt+'?rel=0" title="Audio (YouTube)" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>':'<audio controls preload="metadata" id="audioEl" src="'+esc(src)+'"></audio>')+'<span class="il-note exam-audio-n">'+esc(secLabel(x,r.part))+(own?' · your audio':' audio')+'</span>'+(own&&(a&&(a.url||a.path))?'<button class="exam-btn" id="uaBack">Use original audio</button>':'')+'<button class="exam-btn" id="uaAdd">'+(own?'Change audio':'Add audio')+'</button><span class="exam-audio-add" id="uaBox" hidden>'+form()+'</span>';
+  bindForm();
+  document.getElementById('uaAdd').onclick=function(){var bx=document.getElementById('uaBox');bx.hidden=!bx.hidden;};
+  var bk=document.getElementById('uaBack');if(bk)bk.onclick=function(){r.userAudio[r.part]=null;drawAudio();};
+  var au=document.getElementById('audioEl');if(au)au.addEventListener('error',function(){if(own)r.userAudio[r.part]=null;addOwn(own?'Your audio could not be played. Try another file or link.':'The audio for '+secLabel(x,r.part)+' could not be loaded.');});}
+ if(mine)return player(mine,true);   // the student's own audio wins over the stored one, so a broken source is not tried again
  if(a&&a.url)return player(a.url);
- if(a&&a.path){bar.innerHTML='<span class="il-note">Loading audio…</span>';return call('ielts.audio.url',{path:a.path}).then(player).catch(function(e){bar.innerHTML='<span class="il-note">Could not load the audio: '+esc(e.message)+'</span>';});}
- if(mine)return player(mine,true);
+ if(a&&a.path){bar.innerHTML='<span class="il-note">Loading audio…</span>';return call('ielts.audio.url',{path:a.path}).then(function(u){player(u);}).catch(function(e){addOwn('Could not load the audio ('+e.message+').');});}
  addOwn();
 }
 function drawPartBar(){
