@@ -1,0 +1,14 @@
+{
+  "indexes": [
+    { "collectionGroup": "reminders", "queryScope": "COLLECTION_GROUP", "fields": [{ "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "fireAt", "order": "ASCENDING" }] }
+  ],
+  "fieldOverrides": [
+    { "collectionGroup": "trips", "fieldPath": "cover", "indexes": [] },
+    { "collectionGroup": "weatherCache", "fieldPath": "data", "indexes": [] },
+    { "collectionGroup": "travelJournal", "fieldPath": "photos", "indexes": [] },
+    { "collectionGroup": "travelJournal", "fieldPath": "text", "indexes": [] },
+    { "collectionGroup": "destinations", "fieldPath": "history", "indexes": [] },
+    { "collectionGroup": "aiConversations", "fieldPath": "text", "indexes": [] },
+    { "collectionGroup": "aiConversations", "fieldPath": "proposals", "indexes": [] }
+  ]
+}

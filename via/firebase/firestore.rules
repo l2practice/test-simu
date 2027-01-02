@@ -1,0 +1,45 @@
+rules_version = '2';
+// Everything a person stores sits under users/{their uid}. There is no shared or public data.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) { return request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true; }
+    function stamped(uid, trip) {
+      let d = request.resource.data;
+      return d.ownerId == uid && d.tripId == trip && d.updatedAt is number && d.createdAt is number;
+    }
+    function text(f, max) { return request.resource.data[f] is string && request.resource.data[f].size() <= max; }
+    function day(f) { return request.resource.data[f] is string && request.resource.data[f].matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+
+    match /users/{uid} {
+      allow read, delete: if isOwner(uid);
+      // Reminder e-mails go to this address, so it has to be the one that signed in.
+      allow create, update: if isOwner(uid) && request.resource.data.ownerId == uid && request.resource.data.email == request.auth.token.email;
+
+      match /settings/app { allow read, write: if isOwner(uid); }
+      match /devices/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && request.resource.data.ownerId == uid && text('token', 4096);
+      }
+
+      match /trips/{trip} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && stamped(uid, trip) && request.resource.data.id == trip && text('title', 200)
+          && day('startDate') && day('endDate') && request.resource.data.endDate >= request.resource.data.startDate;
+
+        match /{kind}/{id} {
+          function valid() {
+            let d = request.resource.data;
+            return kind == 'itineraryActivities' ? text('title', 500) && day('date') && d.status in ['planned', 'done', 'skipped']
+              : kind == 'documents' ? text('name', 300) && d.sensitive is bool
+              : kind == 'documentLinks' ? d.documentId is string && d.targetId is string && d.origin in ['auto', 'confirmed', 'manual']
+              : kind == 'expenses' ? d.amount is number && d.amount >= 0 && text('currency', 3) && day('date')
+              : kind == 'reminders' ? d.fireAt is number && d.status in ['scheduled', 'sent', 'cancelled'] && text('title', 500)
+              : kind in ['destinations', 'preparationTasks', 'packingItems', 'bookings', 'weatherCache', 'aiConversations', 'importHistory', 'returnTasks', 'travelJournal', 'emergencyInfo'];
+          }
+          allow read, delete: if isOwner(uid);
+          allow create, update: if isOwner(uid) && stamped(uid, trip) && request.resource.data.id == id && valid();
+        }
+      }
+    }
+  }
+}

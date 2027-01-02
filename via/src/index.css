@@ -1,0 +1,60 @@
+@import 'tailwindcss';
+@theme {
+  --color-ivory: #f6f1e8;
+  --color-paper: #fbf8f2;
+  --color-sand: #ebe3d5;
+  --color-line: #d9cfbe;
+  --color-slate: #293d50;
+  --color-burgundy: #762c3e;
+  --color-burgundy-deep: #5f2131;
+  --color-blush: #f1dcd9;
+  --color-gold: #c4a16a;
+  --color-gold-ink: #7d5c26;
+  --color-charcoal: #272727;
+  --color-mute: #635d54;
+  --font-serif: 'Newsreader Variable', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Alegreya Sans', 'Segoe UI', system-ui, sans-serif;
+  --ease-via: cubic-bezier(0.18, 0.9, 0.33, 1);
+}
+@layer base {
+  html { background: var(--color-ivory); color: var(--color-charcoal); font-family: var(--font-sans); font-size: 17px; font-variant-numeric: lining-nums; font-feature-settings: 'lnum'; -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+  body { min-height: 100dvh; line-height: 1.4; overflow-x: clip; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+  h1, h2, h3 { font-family: var(--font-serif); color: var(--color-slate); font-weight: 500; text-wrap: balance; letter-spacing: -0.012em; }
+  button, a, summary, label { touch-action: manipulation; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-burgundy); outline-offset: 2px; border-radius: 4px; }
+  input, select, textarea { font: inherit; color: inherit; }
+  ::selection { background: var(--color-burgundy); color: var(--color-ivory); }
+}
+@layer components {
+  .eyebrow { font-size: 0.76rem; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; line-height: 1.3; }
+  .eyebrow:lang(vi) { letter-spacing: 0.09em; }
+  .rule { border-color: var(--color-line); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem; min-height: 46px; padding: 0.5rem 1.1rem; border-radius: 9px; font-weight: 500; line-height: 1.15; text-align: center; transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.15s; }
+  .btn:active { transform: scale(0.985); }
+  .btn:disabled { opacity: 0.5; cursor: default; }
+  .btn-primary { background: var(--color-burgundy); color: var(--color-ivory); }
+  .btn-primary:hover:not(:disabled) { background: var(--color-burgundy-deep); }
+  .btn-line { border: 1px solid #b9ad99; color: var(--color-slate); }
+  .btn-line:hover:not(:disabled) { border-color: var(--color-slate); }
+  .btn-quiet { background: var(--color-sand); color: var(--color-slate); }
+  .btn-quiet:hover:not(:disabled) { background: #e1d7c5; }
+  .icon-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--color-slate); flex: none; transition: background 0.2s; }
+  .icon-btn:hover { background: rgb(41 61 80 / 0.07); }
+  .panel { border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-paper); }
+  .field { width: 100%; min-height: 46px; padding: 0.5rem 0.75rem; border: 1px solid #c9bda8; border-radius: 8px; background: var(--color-paper); font-size: max(16px, 1rem); }
+  .field:focus { outline: 2px solid var(--color-burgundy); outline-offset: -1px; }
+  select.field { appearance: none; padding-right: 2rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23293d50' stroke-width='1.6'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.7rem center; }
+  .scrim { background: linear-gradient(180deg, rgb(20 24 30 / 0) 25%, rgb(20 24 30 / 0.28) 52%, rgb(20 24 30 / 0.8)); }
+  .no-bar { scrollbar-width: none; }
+  .no-bar::-webkit-scrollbar { display: none; }
+}
+@keyframes sheet-up { from { transform: translateY(28px); opacity: 0; } }
+@keyframes fade { from { opacity: 0; } }
+dialog.sheet { margin: auto auto 0; width: min(100%, 560px); max-width: none; max-height: 92dvh; padding: 0; border-radius: 18px 18px 0 0; background: var(--color-ivory); color: inherit; overflow: hidden; }
+dialog.sheet[open] { display: flex; flex-direction: column; animation: sheet-up 0.34s var(--ease-via); }
+dialog.sheet::backdrop { background: rgb(24 30 38 / 0.5); animation: fade 0.25s; }
+@media (min-width: 768px) { dialog.sheet { margin: auto; border-radius: 16px; max-height: 88dvh; } }
+.leaflet-container { font: inherit !important; background: var(--color-sand) !important; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+@media print { nav, .no-print { display: none !important; } }
